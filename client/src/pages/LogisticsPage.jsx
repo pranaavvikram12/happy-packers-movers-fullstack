@@ -1,4 +1,3 @@
-
 import React from "react";
 import LegacyPage from "../components/LegacyPage";
 
@@ -202,6 +201,10 @@ const markup = `
           <li><a href="/logistics">Goods Transportation</a></li>
           <li><a href="/logistics">Commercial Logistics</a></li>
           <li><a href="/logistics">Cargo Handling</a></li>
+          <li><a href="/services#local-shifting">Local Shifting</a></li>
+          <li><a href="/services#storage">Storage Warehouse</a></li>
+          <li><a href="/logistics">Logistics Services</a></li>
+          <li><a href="/services#insurance">Insurance Facility</a></li>
         </ul>
       </div>
 
