@@ -1,22 +1,3 @@
-const nodemailer = require('nodemailer');
-
-let transporter;
-
-/** Created lazily so .env is guaranteed to be loaded first. */
-const getTransporter = () => {
-  if (!transporter) {
-    transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 587,
-      secure: false, // STARTTLS on 587
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-  }
-  return transporter;
-};
 
 /** Escape user input before placing it inside the HTML email. */
 const escapeHtml = (value = '') =>
@@ -35,9 +16,9 @@ const singleLine = (value = '') => String(value).replace(/[\r\n]+/g, ' ').trim()
  * Subject: New Lead: Enquiry from [Full Name] - [Service]
  */
 const sendEnquiryEmail = async ({ fullName, phone, service, message }) => {
-  const { EMAIL_USER, EMAIL_PASS, BUSINESS_RECEIVER_EMAIL } = process.env;
-  if (!EMAIL_USER || !EMAIL_PASS || !BUSINESS_RECEIVER_EMAIL) {
-    throw new Error('Email env vars (EMAIL_USER, EMAIL_PASS, BUSINESS_RECEIVER_EMAIL) are not set');
+  const { RESEND_API_KEY, BUSINESS_RECEIVER_EMAIL } = process.env;
+  if (!RESEND_API_KEY || !BUSINESS_RECEIVER_EMAIL) {
+    throw new Error('Email env vars (RESEND_API_KEY, BUSINESS_RECEIVER_EMAIL) are not set');
   }
 
   const receivedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
@@ -91,15 +72,28 @@ const sendEnquiryEmail = async ({ fullName, phone, service, message }) => {
     `Received: ${receivedAt} (IST)`,
   ].join('\n');
 
-  const info = await getTransporter().sendMail({
-    from: `"Happy Packers & Movers and Logistics" <${EMAIL_USER}>`,
-    to: BUSINESS_RECEIVER_EMAIL,
-    subject: `New Lead: Enquiry from ${singleLine(fullName)} - ${singleLine(service)}`,
-    text,
-    html,
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: 'Happy Packers & Movers and Logistics <onboarding@resend.dev>',
+      to: [BUSINESS_RECEIVER_EMAIL],
+      subject: `New Lead: Enquiry from ${singleLine(fullName)} - ${singleLine(service)}`,
+      text,
+      html,
+    }),
   });
 
-  console.log(`✅ Enquiry email sent (messageId: ${info.messageId})`);
+  const info = await response.json();
+
+  if (!response.ok) {
+    throw new Error(`Resend email error: ${info.message || JSON.stringify(info)}`);
+  }
+
+  console.log(`✅ Enquiry email sent (messageId: ${info.id})`);
   return info;
 };
 
